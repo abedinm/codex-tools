@@ -15,7 +15,13 @@ function accounts(){return JSON.parse(localStorage.getItem(AK)||"{}")}function s
 async function hash(v){const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(v)));return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("")}
 function blank(){return{id:crypto.randomUUID(),updated:new Date().toLocaleString(),title:"Untitled Lab Report",course:"",author:user?.name||"",teacher:"",date:new Date().toISOString().slice(0,10),objective:"",theory:"",apparatus:"",procedure:"",calculation:"",result:"",discussion:"",precautions:"",conclusion:"",table:[["Observation","Value","Unit"],["","",""]],images:[]}}
 function load(){reports=JSON.parse(localStorage.getItem(DK(user.email))||"[]");if(!reports.length){reports=[blank()]}activeId=reports[0].id}
-function save(){if(!user)return;localStorage.setItem(DK(user.email),JSON.stringify(reports));renderList()}
+// localStorage holds ~5 MB per site. If a save doesn't fit, setItem throws:
+// warn once (autosave runs every 4 s) instead of failing silently.
+let storageFull=false;
+function save(){if(!user)return;try{localStorage.setItem(DK(user.email),JSON.stringify(reports));if(storageFull)show("Saved again.");storageFull=false}catch(err){if(!storageFull)show("Storage is full, so changes are NOT being saved. Remove some images.");storageFull=true}renderList()}
+// Phone photos are several MB as data URLs, more than the whole storage quota.
+// Scale to at most 1280 px and store as JPEG (typically 100-300 KB).
+function shrinkImage(file){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const scale=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);resolve(c.toDataURL("image/jpeg",0.82))};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Not an image"))};img.src=url})}
 function active(){return reports.find(r=>r.id===activeId)||reports[0]}
 function show(m){$("#toast").textContent=m;$("#toast").classList.add("show");setTimeout(()=>$("#toast").classList.remove("show"),2200)}
 function fill(){const r=active();["title","course","author","teacher","date","objective","theory","apparatus","procedure","calculation","result","discussion","precautions","conclusion"].forEach(k=>$("#"+k).value=r[k]||"");$("#printTitle").textContent=r.title||"Untitled Lab Report";renderTable();renderImages();renderList()}
@@ -39,7 +45,7 @@ $("#templateSelect").onchange=e=>{const t=templates[e.target.value];e.target.val
 $("#addRow").onclick=()=>{collectTable();active().table.push(Array(active().table[0]?.length||3).fill(""));renderTable();collect()};
 $("#addCol").onclick=()=>{collectTable();active().table.forEach(row=>row.push(""));renderTable();collect()};
 $("#dataTable").addEventListener("input",()=>{collectTable();save()});
-$("#imageInput").onchange=e=>{[...e.target.files].forEach(file=>{const reader=new FileReader();reader.onload=()=>{active().images.push(reader.result);save();renderImages()};reader.readAsDataURL(file)});e.target.value=""};
+$("#imageInput").onchange=async e=>{const files=[...e.target.files];e.target.value="";for(const file of files){try{active().images.push(await shrinkImage(file))}catch{show(`Could not read ${file.name} as an image.`)}}save();renderImages()};
 $("#exportPdf").onclick=()=>{collect();window.print()};
 $("#logoutBtn").onclick=()=>{clearInterval(autosave);localStorage.removeItem(SK);location.reload()};
 const email=localStorage.getItem(SK);if(email&&accounts()[email]){user=accounts()[email];openApp()}
