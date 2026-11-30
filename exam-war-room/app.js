@@ -160,6 +160,13 @@ function sortedExams() {
   return [...exams].sort((a, b) => new Date(a.examDate) - new Date(b.examDate));
 }
 
+// Exams that haven't started yet. Past exams stay in the list but no longer
+// count as "next exam", drive pressure, or get study missions.
+function upcomingExams() {
+  const now = new Date();
+  return sortedExams().filter((exam) => new Date(exam.examDate) > now);
+}
+
 function topicProgress(exam) {
   if (!exam.topics.length) return 0;
   const key = revisionMode ? "revised" : "done";
@@ -181,7 +188,7 @@ function studyPlan() {
   today.setHours(0, 0, 0, 0);
   const missions = [];
 
-  sortedExams().forEach((exam) => {
+  upcomingExams().forEach((exam) => {
     const examDay = new Date(exam.examDate);
     examDay.setHours(0, 0, 0, 0);
     const totalDays = Math.max(1, Math.ceil((examDay - today) / 864e5));
@@ -218,7 +225,7 @@ function todayMissions() {
 }
 
 function pressureState() {
-  const next = sortedExams()[0];
+  const next = upcomingExams()[0];
   if (!next) return { label: "Calm", hint: "Add exams to calculate pressure.", level: "" };
   const days = daysUntil(next.examDate);
   const open = activeTopics(next).length;
@@ -250,7 +257,7 @@ function renderAll(shouldSave = true) {
 }
 
 function renderMetrics() {
-  const next = sortedExams()[0];
+  const next = upcomingExams()[0];
   const progress = overallProgress();
   const missions = todayMissions();
   const pressure = pressureState();
@@ -268,8 +275,8 @@ function renderMetrics() {
     $("#nextExamMeta").textContent = new Date(next.examDate).toLocaleString();
     $("#countdown").textContent = formatCountdown(next.examDate);
   } else {
-    $("#nextExamName").textContent = "No exams";
-    $("#nextExamMeta").textContent = "Add an exam to start planning.";
+    $("#nextExamName").textContent = exams.length ? "No upcoming exams" : "No exams";
+    $("#nextExamMeta").textContent = exams.length ? "All your exams are finished. Add the next one." : "Add an exam to start planning.";
     $("#countdown").textContent = "--d --h --m";
   }
 }
@@ -282,7 +289,7 @@ function renderExamList() {
         <div class="exam-head">
           <div>
             <strong>${escapeHtml(exam.courseName)}</strong>
-            <p>${new Date(exam.examDate).toLocaleString()} · Difficulty ${exam.difficulty}/5 · ${daysUntil(exam.examDate)} day(s)</p>
+            <p>${new Date(exam.examDate).toLocaleString()} · Difficulty ${exam.difficulty}/5 · ${new Date(exam.examDate) > new Date() ? `${daysUntil(exam.examDate)} day(s)` : "Finished"}</p>
           </div>
           <span class="tag">${progress}% ${revisionMode ? "revised" : "done"}</span>
         </div>
