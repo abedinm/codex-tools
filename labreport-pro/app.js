@@ -32,9 +32,10 @@ $("#signupForm").onsubmit=async e=>{e.preventDefault();const a=accounts(),email=
 $("#loginForm").onsubmit=async e=>{e.preventDefault();const a=accounts(),email=$("#loginEmail").value.toLowerCase();if(!a[email]||a[email].password!==await hash($("#loginPassword").value))return show("Wrong login.");user=a[email];localStorage.setItem(SK,email);openApp()};
 $("#demoBtn").onclick=async()=>{const email="demo@labpro.app",a=accounts();a[email]={email,name:"Demo Student",password:await hash("demo")};saveAccounts(a);user=a[email];localStorage.setItem(SK,email);if(!localStorage.getItem(DK(email))){reports=[{...blank(),...templates.physics,id:crypto.randomUUID(),table:[["Length L (m)","Time for 20 oscillations (s)","Period T (s)"],["0.50","28.4","1.42"],["0.70","33.6","1.68"]]}];localStorage.setItem(DK(email),JSON.stringify(reports))}openApp()};
 document.addEventListener("input",e=>{if(e.target.matches("#printArea input,#printArea textarea"))collect()});
-document.addEventListener("click",e=>{if(e.target.dataset.open){collect();activeId=e.target.dataset.open;fill()}if(e.target.dataset.imgdel){active().images.splice(+e.target.dataset.imgdel,1);save();renderImages()}});
+// closest(): clicks usually land on the <strong>/<small> inside the report button
+document.addEventListener("click",e=>{const open=e.target.closest("[data-open]");if(open){collect();activeId=open.dataset.open;fill()}if(e.target.dataset.imgdel){active().images.splice(+e.target.dataset.imgdel,1);save();renderImages()}});
 $("#newReport").onclick=()=>{collect();const r=blank();reports.unshift(r);activeId=r.id;save();fill();show("New report created.")};
-$("#templateSelect").onchange=e=>{if(!e.target.value)return;Object.assign(active(),templates[e.target.value]);save();fill();show("Template applied.")};
+$("#templateSelect").onchange=e=>{const t=templates[e.target.value];e.target.value="";if(!t)return;collect();const r=active();const written=Object.keys(t).some(k=>r[k]&&r[k]!==t[k]&&k!=="title");if(written&&!confirm("Replace this report's text with the template? Your current sections will be overwritten."))return;Object.assign(r,t);save();fill();show("Template applied.")};
 $("#addRow").onclick=()=>{collectTable();active().table.push(Array(active().table[0]?.length||3).fill(""));renderTable();collect()};
 $("#addCol").onclick=()=>{collectTable();active().table.forEach(row=>row.push(""));renderTable();collect()};
 $("#dataTable").addEventListener("input",()=>{collectTable();save()});
