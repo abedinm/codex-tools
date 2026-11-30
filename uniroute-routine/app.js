@@ -129,7 +129,8 @@ function findNextClass() {
   const now = new Date();
   const candidates = [];
 
-  for (let offset = 0; offset < 7; offset += 1) {
+  // offset 7 = the same weekday next week (e.g. after today's only class ended)
+  for (let offset = 0; offset <= 7; offset += 1) {
     const dayIndex = (now.getDay() + offset) % 7;
     const day = DAYS[dayIndex];
     classes
@@ -232,6 +233,27 @@ function renderDashboard() {
     $("#nextMeta").textContent = "Add your weekly routine to start countdown.";
     $("#countdown").textContent = "--:--:--";
   }
+  dashboardKey = dashboardState();
+}
+
+// What the dashboard cards depend on: today's class statuses and which class
+// is next. The 1 s timer re-renders the cards only when this changes; otherwise
+// it just updates the countdown text, so buttons keep focus and clicks land.
+let dashboardKey = "";
+function dashboardState() {
+  const today = todayName();
+  const next = findNextClass();
+  const statuses = classes.filter((item) => item.classDay === today).map((item) => `${item.id}:${statusFor(item)}`);
+  return `${today}|${statuses.join(",")}|${next ? `${next.item.id}@${next.next.getTime()}` : ""}`;
+}
+
+function tickDashboard() {
+  if (dashboardState() !== dashboardKey) {
+    renderDashboard();
+    return;
+  }
+  const next = findNextClass();
+  $("#countdown").textContent = next ? formatDuration(next.next - new Date()) : "--:--:--";
 }
 
 function renderRoutineList() {
@@ -314,7 +336,7 @@ function showApp() {
   $("#dashboard").classList.remove("hidden");
   renderAll();
   if (timer) clearInterval(timer);
-  timer = setInterval(renderDashboard, 1000);
+  timer = setInterval(tickDashboard, 1000);
 }
 
 function logout() {
