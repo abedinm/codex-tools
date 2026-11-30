@@ -141,6 +141,13 @@ function listenCloudData() {
   }, (error) => showToast(error.message));
 }
 
+// YYYY-MM-DD of a date in the user's own time zone. toISOString() gives the
+// UTC date, which is a day behind for local midnight in UTC+ zones (Dhaka).
+function localDateKey(date) {
+  const pad = (value) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 function daysUntil(value) {
   return Math.ceil((new Date(value) - new Date()) / 864e5);
 }
@@ -185,7 +192,7 @@ function studyPlan() {
     for (let d = 0; d < totalDays; d += 1) {
       const date = new Date(today);
       date.setDate(today.getDate() + d);
-      const dateKey = date.toISOString().slice(0, 10);
+      const dateKey = localDateKey(date);
       const topic = openTopics[d % Math.max(1, openTopics.length)];
       if (!topic) continue;
       const intensity = d >= totalDays - 2 ? "Final revision" : d % 3 === 2 ? "Practice" : "Study";
@@ -206,7 +213,7 @@ function studyPlan() {
 }
 
 function todayMissions() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateKey(new Date());
   return studyPlan().filter((mission) => mission.dateKey === today);
 }
 
