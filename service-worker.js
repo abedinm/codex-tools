@@ -1,12 +1,12 @@
 /**
  * Codex Tools — shared service worker.
  *
- * Caches the page shell of each app on first visit so they work offline.
- * Each app at /<slug>/ registers this file via:
+ * Caches each app's files so it works offline. Each app at /<slug>/
+ * registers this file through ../sw-register.js (an inline <script> would be
+ * blocked by the apps' Content-Security-Policy), and that script also sends
+ * the URLs the page loaded before this worker controlled it ("precache").
  *
- *   <script>navigator.serviceWorker?.register('../service-worker.js', { scope: './' });</script>
- *
- * The cache key includes the app's URL so different apps don't poison each other.
+ * Requests are cached by full URL, so different apps don't poison each other.
  */
 const CACHE_VERSION = 'codex-v1';
 
@@ -17,9 +17,26 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k)));
+    // Only our own old versions: Cache Storage is shared by the whole origin,
+    // and uniroute-routine has its own worker and cache.
+    await Promise.all(
+      keys.filter((k) => k.startsWith('codex-') && k !== CACHE_VERSION).map((k) => caches.delete(k))
+    );
     await self.clients.claim();
   })());
+});
+
+self.addEventListener('message', (event) => {
+  const { type, urls } = event.data || {};
+  if (type !== 'precache' || !Array.isArray(urls)) return;
+  const sameOrigin = urls.filter((u) => {
+    try { return new URL(u).origin === location.origin; } catch { return false; }
+  });
+  // One by one: cache.addAll() fails as a whole if any URL fails (e.g. the
+  // browser's automatic /favicon.ico request, which 404s here).
+  event.waitUntil(
+    caches.open(CACHE_VERSION).then((cache) => Promise.allSettled(sameOrigin.map((u) => cache.add(u))))
+  );
 });
 
 self.addEventListener('fetch', (event) => {
@@ -42,9 +59,12 @@ self.addEventListener('fetch', (event) => {
       if (fresh.ok) cache.put(request, fresh.clone());
       return fresh;
     } catch (err) {
-      // Offline + nothing cached → fall back to root if HTML
-      if (request.headers.get('accept')?.includes('text/html')) {
-        return cache.match('./') ?? cache.match('./index.html');
+      // Offline and this exact URL isn't cached: for pages, try the same page
+      // without its query string (e.g. GroupFair ?share= links).
+      // (cache.match() returns a Promise, so the old `a ?? b` never fell back.)
+      if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
+        const fallback = await cache.match(request, { ignoreSearch: true });
+        if (fallback) return fallback;
       }
       throw err;
     }
