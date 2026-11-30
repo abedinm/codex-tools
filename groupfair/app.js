@@ -61,22 +61,69 @@ function nextDate(days) {
   return date.toISOString().slice(0, 10);
 }
 
-function loadProject() {
-  const shared = new URLSearchParams(location.search).get("share");
-  if (shared) {
-    try {
-      project = JSON.parse(decodeURIComponent(escape(atob(shared))));
-      saveProject();
-      history.replaceState(null, "", location.pathname);
-      showToast("Shared project imported.");
-      return;
-    } catch {
-      showToast("Could not import shared project link.");
-    }
-  }
+const STATUSES = ["Todo", "In Progress", "Review", "Done"];
 
+// A shared link is untrusted input: keep only the fields the app uses, with
+// the types the renderers expect. Throws if it isn't a GroupFair project.
+function normalizeProject(raw) {
+  if (!raw || typeof raw !== "object" || !Array.isArray(raw.members) || !Array.isArray(raw.tasks)) {
+    throw new Error("Not a GroupFair project");
+  }
+  const text = (value) => (typeof value === "string" ? value : "");
+  const id = (value) => (typeof value === "string" && /^[\w-]{1,64}$/.test(value) ? value : crypto.randomUUID());
+  const list = (value) => (Array.isArray(value) ? value.filter((item) => item && typeof item === "object") : []);
+  const link = (value) => (/^https?:\/\//i.test(text(value)) ? text(value) : "");
+  return {
+    name: text(raw.name),
+    course: text(raw.course),
+    deadline: text(raw.deadline),
+    members: list(raw.members).map((member) => ({ id: id(member.id), name: text(member.name) })),
+    tasks: list(raw.tasks).map((task) => ({
+      id: id(task.id),
+      title: text(task.title),
+      assigneeId: text(task.assigneeId),
+      difficulty: Math.min(5, Math.max(1, Math.round(Number(task.difficulty)) || 3)),
+      deadline: text(task.deadline),
+      status: STATUSES.includes(task.status) ? task.status : "Todo",
+      fileLink: link(task.fileLink),
+      notes: text(task.notes)
+    })),
+    comments: list(raw.comments).map((comment) => ({
+      id: id(comment.id), name: text(comment.name), text: text(comment.text), createdAt: text(comment.createdAt)
+    })),
+    checklist: list(raw.checklist).map((item) => ({ id: id(item.id), text: text(item.text), done: Boolean(item.done) }))
+  };
+}
+
+function decodeShare(shared) {
+  // Base64 never contains spaces. Older links put "+" in the URL unencoded,
+  // which URLSearchParams turns into a space, so put them back.
+  return normalizeProject(JSON.parse(decodeURIComponent(escape(atob(shared.replaceAll(" ", "+"))))));
+}
+
+function loadProject() {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) project = JSON.parse(saved);
+
+  const shared = new URLSearchParams(location.search).get("share");
+  if (!shared) return;
+  history.replaceState(null, "", location.pathname);
+  let incoming;
+  try {
+    incoming = decodeShare(shared);
+  } catch {
+    showToast("Could not import shared project link.");
+    return;
+  }
+  const hasWork = saved && (project.members.length || project.tasks.length);
+  const label = incoming.name || "this shared project";
+  if (hasWork && !confirm(`Replace your current project with "${label}"? Your current tasks will be lost.`)) {
+    showToast("Kept your current project.");
+    return;
+  }
+  project = incoming;
+  saveProject();
+  showToast("Shared project imported.");
 }
 
 function saveProject() {
@@ -86,7 +133,7 @@ function saveProject() {
 
 function updateShareLink() {
   const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(project))));
-  $("#shareLink").value = `${location.origin}${location.pathname}?share=${encoded}`;
+  $("#shareLink").value = `${location.origin}${location.pathname}?share=${encodeURIComponent(encoded)}`;
 }
 
 function showToast(message) {
