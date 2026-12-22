@@ -64,8 +64,19 @@ function isCloudMode() {
   return Boolean(firebase);
 }
 
+// Local date as YYYY-MM-DD. toISOString() is the UTC date, a day behind
+// between 00:00 and 06:00 in Dhaka (UTC+6).
+function localDateValue(date) {
+  const pad = (value) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 function todayValue() {
-  return new Date().toISOString().slice(0, 10);
+  return localDateValue(new Date());
+}
+
+function isThisMonth(dateText) {
+  return typeof dateText === "string" && dateText.startsWith(todayValue().slice(0, 7));
 }
 
 function daysInMonth() {
@@ -155,8 +166,9 @@ function customTotal() {
   return wallet.categories.reduce((sum, item) => sum + Number(item.amount), 0);
 }
 
+// Only this month's records count against this month's allowance.
 function logTotal() {
-  return wallet.logs.reduce((sum, item) => sum + Number(item.amount), 0);
+  return wallet.logs.filter((item) => isThisMonth(item.date)).reduce((sum, item) => sum + Number(item.amount), 0);
 }
 
 function plannedDailySpent() {
@@ -261,7 +273,7 @@ function renderLogs() {
     <article class="list-card">
       <div>
         <strong>${formatMoney(item.amount)} · ${escapeHtml(item.note || "Spending")}</strong>
-        <p>${escapeHtml(item.date)}</p>
+        <p>${escapeHtml(item.date)}${isThisMonth(item.date) ? "" : " · earlier month, not counted"}</p>
       </div>
       <button class="danger-btn compact" data-log-delete="${item.id}" type="button">Delete</button>
     </article>
