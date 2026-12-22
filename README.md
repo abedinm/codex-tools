@@ -4,25 +4,27 @@
 
 Every tool is a plain HTML/CSS/JavaScript page with no build step and no backend. Data stays in your browser's `localStorage`, and the tools keep working offline after your first visit.
 
+**Live: https://abedinm.github.io/codex-tools/**
+
 ![Codex Tools landing page with a card for each tool](docs/landing.jpg)
 
 ## The tools
 
 | Tool | What it does |
 |---|---|
-| [Attendance Guardian](attendance-guardian/) | Tracks attendance per course, flags Safe / Risky / Danger against the required percentage, and tells you how many more classes you can miss. |
-| [CGPA Rescue Planner](cgpa-rescue-planner/) | From your current CGPA and credits, works out the GPA you need in your remaining credits to reach a target, and warns when the target is out of reach. |
-| [CourseVault](coursevault/) | A resource board for notes, previous questions, slides, books and links, with filters by department, semester, course and teacher, plus ratings, comments and reports. |
-| [Deadline Panic Shield](deadline-panic-shield/) | Assignment tracker sorted by urgency, with progress, word counts and a Panic Mode when a deadline is under 24 hours away. |
-| [Exam War Room](exam-war-room/) | Builds a day-by-day study plan up to each exam from its topics, difficulty and your daily study time, with a countdown and a revision mode. |
-| [GroupFair](groupfair/) | Group-project board: assign tasks with a difficulty, see a fairness score per member, and share the whole project as a link. |
-| [LabReport Pro](labreport-pro/) | Lab report editor with templates (physics, chemistry, electrical, civil, computer), a data table, images, autosave and print. |
-| [NoteMorph](notemorph/) | Turns messy lecture notes into a summary, bullet notes, flashcards and an MCQ quiz. Processing runs on your device by default; an AI endpoint can be configured. |
-| [Student Survival Wallet](student-survival-wallet/) | Monthly student budget: allowance, fixed costs and spending logs, plus a safe daily amount for the rest of the month. |
-| [StudyBuddy Match](studybuddy-match/) | Study-partner profiles scored by shared courses, semester, time and study style, with filters and contact requests. |
-| [UniRoute Routine](uniroute-routine/) | Weekly class routine with room directions, today's classes, attended / missed status and a live next-class countdown. Installable as a PWA. |
+| [Attendance Guardian](https://abedinm.github.io/codex-tools/attendance-guardian/) | Tracks attendance per course, flags Safe / Risky / Danger against the required percentage, and tells you how many more classes you can miss. |
+| [CGPA Rescue Planner](https://abedinm.github.io/codex-tools/cgpa-rescue-planner/) | From your current CGPA and credits, works out the GPA you need in your remaining credits to reach a target, and warns when the target is out of reach. |
+| [CourseVault](https://abedinm.github.io/codex-tools/coursevault/) | A resource board for notes, previous questions, slides, books and links, with filters by department, semester, course and teacher, plus ratings, comments and reports. |
+| [Deadline Panic Shield](https://abedinm.github.io/codex-tools/deadline-panic-shield/) | Assignment tracker sorted by urgency, with progress, word counts and a Panic Mode when a deadline is under 24 hours away. |
+| [Exam War Room](https://abedinm.github.io/codex-tools/exam-war-room/) | Builds a day-by-day study plan up to each exam from its topics, difficulty and your daily study time, with a countdown and a revision mode. |
+| [GroupFair](https://abedinm.github.io/codex-tools/groupfair/) | Group-project board: assign tasks with a difficulty, see a fairness score per member, and share the whole project as a link. |
+| [LabReport Pro](https://abedinm.github.io/codex-tools/labreport-pro/) | Lab report editor with templates (physics, chemistry, electrical, civil, computer), a data table, images, autosave and print. |
+| [NoteMorph](https://abedinm.github.io/codex-tools/notemorph/) | Turns messy lecture notes into a summary, bullet notes, flashcards and an MCQ quiz. Processing runs on your device by default; an AI endpoint can be configured. |
+| [Student Survival Wallet](https://abedinm.github.io/codex-tools/student-survival-wallet/) | Monthly student budget: allowance, fixed costs and spending logs, plus a safe daily amount for the rest of the month. |
+| [StudyBuddy Match](https://abedinm.github.io/codex-tools/studybuddy-match/) | Study-partner profiles scored by shared courses, semester, time and study style, with filters and contact requests. |
+| [UniRoute Routine](https://abedinm.github.io/codex-tools/uniroute-routine/) | Weekly class routine with room directions, today's classes, attended / missed status and a live next-class countdown. Installable as a PWA. |
 
-Each folder has its own README with the full feature list.
+Click a tool name to open it live. Each folder also has its own README with the full feature list.
 
 ### Good to know
 
@@ -54,7 +56,7 @@ UniRoute Routine has its own `sw.js` because it is set up as a standalone instal
 
 ## Deploy
 
-The whole repository is a static site, so it can be served as-is by any static host, such as Cloudflare Pages or GitHub Pages, with no build command and the repository root as the output folder. Each tool is then at `/<tool>/`.
+The site is served by GitHub Pages from the `main` branch, root folder, at https://abedinm.github.io/codex-tools/. Merging to `main` redeploys it; there is no build step. Each tool is at `/<tool>/`. Any other static host works the same way: no build command, repository root as the output folder.
 
 ## License
 
